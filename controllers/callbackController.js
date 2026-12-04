@@ -66,96 +66,68 @@ const callBackController = async(req,res) =>{
 
         const {email,name,picture} = payload
         
-        const UserInfo = await User.findOne({googleId:userid})
         
+        const  UserInfo = await User.findOneAndUpdate(
+
+            {googleId: userid},
+            { 
+                $set:{
+                    googleId: userid,
+                    email: email,
+                    first_name: name,
+                    profilePicture: picture
+                }
+            },
+            {   returnDocument: 'after', 
+                upsert: true,
+                runValidators: true,
+                setDefaultsOnInsert: true 
+            }
+        )
+
+        console.log("User Info is :",UserInfo)
+
         let jsontoken;
         secretKey = process.env.JWT_SECRET
         options = {
-            expiresIn: '1h'
+            expiresIn: '9h'
         }
 
-        if(UserInfo!==null){
-            let payload = {
-               userid:UserInfo._id,
-               email:UserInfo.email,
-               name:UserInfo.first_name,
-            }
+       
+        let JsonTokenpayload = {
+            userid:UserInfo._id,
+            email:UserInfo.email,
+            name:UserInfo.first_name,
+        }
 
-            jsontoken = jwt.sign(payload, secretKey, options)
+        jsontoken = jwt.sign(JsonTokenpayload, secretKey, options)
             
+        console.log("the jsontoken is :",jsontoken);
             
-            const cookieOption={
-                httpOnly: true, 
-                secure: isProduction,
-                sameSite: 'strict', 
-                path: '/',
-                maxAge: 3600000 
-            };
+        const cookieOption={
+            httpOnly: true, 
+            secure: isProduction,
+            sameSite: 'strict', 
+            path: '/',
+            maxAge: 360000000 
+        };
 
-            return res.status(200)
-            .cookie('auth_token',jsontoken,cookieOption)
-            .json({
-                success:true,
-                data:UserInfo,
-                token:jsontoken
-            })
-        }
-        
-        else{
-            try{
-                await User.create({
-                    googleId: userid,
-                    email:email,
-                    first_name:name,
-                    profilePicture:picture 
-                })
-                
-                 const newUserInfo = await User.findOne({googleId:userid})
-                 
-                 let payload = {
-                    userid:newUserInfo._id,
-                    email:newUserInfo.email,
-                    name:newUserInfo.first_name,
-                }
-                
-                jsontoken = jwt.sign(payload, secretKey, options)
-                
-                
-                console.log("New user created:", newUserInfo);
-                
-                const cookieOption={
-                    httpOnly: true, 
-                    secure: isProduction,
-                    sameSite: 'strict', 
-                    path: '/',
-                    maxAge: 3600000 
-                };
-                
-                return res.status(200)
-                .cookie('auth_token',jsontoken,cookieOption)
-                .json({
-                    success:true,
-                    data:newUserInfo,
-                    message:"User is created successfully",
-                    token:jsontoken
-                })
-
-            }
-            catch(error){
-                console.error("Error creating user:", error);
-                return res.status(500).json({
-                    success:false,
-                    message:"Error creating user"
-                })
-            }
-        }
-    }
-        
-
+        return res.status(200)
+        .cookie('auth_token',jsontoken,cookieOption)
+        .json({
+            success:true,
+            data:UserInfo,
+            token:jsontoken
+        })
+    }    
     catch(error){
-        console.error("Error in callback controller:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        console.error("Error creating user:", error);
+        return res.status(500).json({
+            success:false,
+            message:"Error creating user"
+        })
     }
 }
+    
 
 module.exports = {callBackController}
