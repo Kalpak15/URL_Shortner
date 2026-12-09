@@ -7,7 +7,7 @@ const shortUrlSchema = new mongoose.Schema({
     userId:{
         type:mongoose.Schema.Types.ObjectId,
         ref:"User",
-        // default:" "
+        // default:" " 
     },
     originalUrl:{
         type:String,
@@ -29,6 +29,22 @@ const shortUrlSchema = new mongoose.Schema({
     clickCount:{
        type:Number,
        default:0
+    },
+    expiresAt:{
+       type:Date,
+       default:null
+    },
+    isActive:{
+       type:Boolean,
+       default:true
+    },
+    deactivatedAt:{
+       type:Date,
+       default:null
+    },
+    deactivationReason:{
+        type:String,
+        default:null
     }
 
     
